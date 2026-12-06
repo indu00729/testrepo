@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReelCraft</title>
+<style>
+  :root {
+    --bg:#f6f5f2; --card:#ffffff; --ink:#1c1b1a; --muted:#6b6862; --line:#e4e1da;
+    --accent:#d6336c; --accent-ink:#ffffff; --ok:#2f9e44; --err:#c92a2a; --soft:#fbeaf1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#141413; --card:#1d1c1b; --ink:#f1efe9; --muted:#a09c93; --line:#34322f;
+            --accent:#f06595; --accent-ink:#1a1012; --ok:#51cf66; --err:#ff6b6b; --soft:#2b1a22; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:28px 18px 60px; }
+  h1 { font-size:1.7rem; margin:0 0 4px; letter-spacing:-.02em; }
+  .sub { color:var(--muted); margin:0 0 22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .grid { display:grid; gap:18px; grid-template-columns:1fr; }
+  @media (min-width:820px) { .grid.two { grid-template-columns:1fr 1fr; } }
+  #drop { border:2px dashed var(--line); border-radius:12px; padding:34px 16px; text-align:center;
+          cursor:pointer; transition:.15s; }
+  #drop:hover, #drop.over { border-color:var(--accent); background:var(--soft); }
+  #drop strong { display:block; font-size:1.05rem; }
+  #drop span { color:var(--muted); font-size:.9rem; }
+  #preview { max-width:100%; max-height:220px; border-radius:10px; margin-top:12px; display:none; }
+  label { display:block; font-weight:600; font-size:.9rem; margin:14px 0 5px; }
+  input[type=text], textarea { width:100%; padding:10px 12px; border-radius:9px; border:1px solid var(--line);
+         background:var(--bg); color:var(--ink); font:inherit; }
+  textarea { resize:vertical; min-height:150px; }
+  .check { display:flex; gap:9px; align-items:center; margin-top:14px; font-weight:500; }
+  button { font:inherit; font-weight:650; border:0; border-radius:10px; padding:12px 18px; cursor:pointer;
+           background:var(--accent); color:var(--accent-ink); }
+  button.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); padding:8px 12px; font-weight:550; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .full { width:100%; margin-top:18px; }
+  .banner { padding:10px 14px; border-radius:10px; margin-bottom:16px; font-size:.92rem; display:none; }
+  .banner.err { display:block; background:color-mix(in srgb,var(--err) 14%,transparent); color:var(--err); border:1px solid var(--err); }
+  ol.steps { list-style:none; padding:0; margin:0; }
+  ol.steps li { display:flex; gap:10px; align-items:center; padding:7px 0; color:var(--muted); }
+  ol.steps li.done { color:var(--ink); } ol.steps li.running { color:var(--ink); font-weight:600; }
+  .dot { width:20px; height:20px; border-radius:50%; border:2px solid var(--line); flex:none; display:grid; place-items:center; font-size:12px; }
+  li.done .dot { background:var(--ok); border-color:var(--ok); color:#fff; }
+  li.running .dot { border-color:var(--accent); border-top-color:transparent; animation:spin .8s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .notes { margin:12px 0 0; padding:0; list-style:none; color:var(--muted); font-size:.85rem; }
+  .notes li { padding:2px 0; }
+  .hidden { display:none !important; }
+  video { width:100%; max-height:70vh; background:#000; border-radius:12px; aspect-ratio:9/16; object-fit:contain; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; align-items:center; }
+  a.btn { display:inline-block; text-decoration:none; font-weight:650; border-radius:10px; padding:12px 18px;
+          background:var(--accent); color:var(--accent-ink); }
+  a.btn.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); padding:10px 14px; }
+  .meta { color:var(--muted); font-size:.88rem; margin-top:12px; }
+  .meta b { color:var(--ink); }
+  .warn { margin-top:10px; font-size:.85rem; color:var(--muted); border-left:3px solid var(--accent); padding-left:10px; }
+  select { width:100%; padding:10px 12px; border-radius:9px; border:1px solid var(--line); background:var(--bg); color:var(--ink); font:inherit; }
+  .two-sel { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0 8px; }
+  .chip { border:1px solid var(--line); background:transparent; color:var(--ink); padding:6px 12px; border-radius:999px; font-weight:550; cursor:pointer; }
+  .chip.on { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+  .sr { font-size:.8rem; color:var(--muted); margin-top:6px; }
+  .box { border:1px solid var(--line); border-radius:9px; padding:10px 12px; font-size:.92rem; background:var(--bg); white-space:pre-wrap; }
+  .song { display:flex; gap:10px; justify-content:space-between; align-items:flex-start; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:8px 0; }
+  .song b { display:block; } .song small { color:var(--muted); display:block; font-size:.82rem; }
+  .tag { display:inline-block; font-size:.72rem; padding:1px 8px; border-radius:999px; background:var(--soft); color:var(--accent); margin:3px 4px 0 0; font-weight:600; }
+  ul.checks { list-style:none; padding:0; margin:8px 0 0; font-size:.88rem; }
+  ul.checks li { padding:2px 0; } ul.checks li::before { content:'✓ '; color:var(--ok); font-weight:700; }
+  ul.checks li.no::before { content:'• '; color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>ReelCraft</h1>
+  <p class="sub">Drop in a photo or video. Get an Instagram-ready 1080×1920 reel, caption, hashtags, an optional voiceover and trending music suggestions.</p>
+
+  <div id="banner" class="banner"></div>
+
+  <div class="grid two">
+    <!-- LEFT: input -->
+    <section class="card" id="inputCard">
+      <div id="drop" tabindex="0">
+        <strong id="dropTitle">Choose or drop a file</strong>
+        <span id="dropHint">MP4 · MOV · WEBM · JPG · PNG · WEBP</span>
+        <video id="vprev" class="hidden" muted playsinline style="margin-top:12px;max-height:220px;aspect-ratio:auto"></video>
+        <img id="preview" alt="">
+      </div>
+      <input id="file" type="file" hidden accept="video/mp4,video/quicktime,video/webm,image/jpeg,image/png,image/webp,.mp4,.mov,.webm,.jpg,.jpeg,.png,.webp">
+
+      <label for="niche">Niche</label>
+      <input id="niche" type="text" placeholder="fitness, food, travel, tech…">
+
+      <label for="topic">Extra context <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+      <input id="topic" type="text" placeholder="e.g. my first sourdough loaf">
+
+      <div class="two-sel">
+        <div><label for="clang">Caption language</label>
+          <select id="clang"><option value="auto">Auto (from video)</option>
+            <option value="telugu">Telugu</option><option value="tamil">Tamil</option><option value="hindi">Hindi</option>
+            <option value="english">English</option><option value="malayalam">Malayalam</option>
+            <option value="kannada">Kannada</option><option value="marathi">Marathi</option></select></div>
+        <div><label for="vo">Voiceover</label>
+          <select id="vo"><option value="off">No voiceover</option>
+            <option value="english">English</option><option value="telugu">Telugu</option></select></div>
+      </div>
+      <div id="voiceRow" class="hidden">
+        <label for="vg">Voice</label>
+        <select id="vg"><option value="female">Female</option><option value="male">Male</option></select>
+        <div class="sr">The AI writes a short script from your clip and reads it aloud. Your clip's own sound is lowered underneath.</div>
+      </div>
+      <div class="sr">Music is never added to the video. You get trending suggestions to add inside Instagram, where it is licensed.</div>
+
+      <button id="go" class="full" disabled>Create reel</button>
+    </section>
+
+    <!-- RIGHT: progress / result -->
+    <section class="card" id="outCard">
+      <div id="idle" style="color:var(--muted)">Your reel will appear here.</div>
+
+      <div id="progress" class="hidden">
+        <ol class="steps" id="steps"></ol>
+        <ul class="notes" id="notes"></ul>
+      </div>
+
+      <div id="result" class="hidden">
+        <video id="reel" controls playsinline></video>
+        <div class="row">
+          <a id="dlZip" class="btn" href="#">Download package (.zip)</a>
+          <a id="dlReel" class="btn ghost" href="#">reel.mp4 only</a>
+        </div>
+        <div id="vobox" class="hidden"><label>Voiceover script</label><div class="box" id="voscript"></div></div>
+        <label for="cap">Caption (paste into Instagram)</label>
+        <div class="chips" id="chips"></div>
+        <textarea id="cap" readonly></textarea>
+        <div class="row"><button class="ghost" id="copy">Copy caption</button>
+          <button class="ghost" id="again">Make another</button></div>
+
+        <label>Trending music to add in Instagram</label>
+        <div id="musicList"></div>
+        <div class="sr" id="musicNote"></div>
+
+        <label>Reach tips</label>
+        <div class="box" id="reachBox"></div>
+        <ul class="checks" id="checks"></ul>
+        <div class="meta" id="postTime"></div>
+        <div class="warn">The zip holds reel.mp4 (no music mixed in), cover.jpg, caption.txt, post_guide.txt, details.json
+          and, if you chose one, the voiceover. Send reel.mp4 to your phone, then add a trending sound in the Instagram editor.</div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let file = null, timer = null;
+
+function banner(msg) { const b = $('banner'); b.textContent = msg || ''; b.className = 'banner' + (msg ? ' err' : ''); }
+function show(which) {
+  for (const id of ['idle','progress','result']) $(id).classList.toggle('hidden', id !== which);
+}
+
+fetch('/api/health').then(r => r.json()).then(h => {
+  if (!h.ffmpeg) banner('ffmpeg is not installed or not on PATH. Install it, then restart the app.');
+  else if (!h.groq_key) banner('GROQ_API_KEY is missing. Add it to the .env file and restart the app.');
+  $('niche').placeholder = h.default_niche + ' (default)';
+}).catch(() => {});
+
+// ---- file picking
+const drop = $('drop'), input = $('file');
+drop.onclick = () => input.click();
+drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') input.click(); };
+['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { if (e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]); });
+input.onchange = () => input.files[0] && pick(input.files[0]);
+
+function pick(f) {
+  file = f; banner('');
+  $('dropTitle').textContent = f.name;
+  $('dropHint').textContent = (f.size / 1048576).toFixed(1) + ' MB · click to change';
+  const url = URL.createObjectURL(f), isVideo = f.type.startsWith('video/') || /\.(mp4|mov|webm)$/i.test(f.name);
+  $('preview').style.display = isVideo ? 'none' : 'inline-block';
+  $('vprev').classList.toggle('hidden', !isVideo);
+  if (isVideo) { $('vprev').src = url; $('vprev').currentTime = 0.1; } else { $('preview').src = url; }
+  $('go').disabled = false;
+}
+
+$('vo').onchange = () => $('voiceRow').classList.toggle('hidden', $('vo').value === 'off');
+
+// ---- submit + poll
+$('go').onclick = async () => {
+  if (!file) return;
+  banner(''); $('go').disabled = true;
+  const fd = new FormData();
+  fd.append('file', file); fd.append('niche', $('niche').value); fd.append('topic', $('topic').value);
+  fd.append('voiceover', $('vo').value); fd.append('voice_gender', $('vg').value);
+  fd.append('caption_language', $('clang').value);
+  show('progress'); renderSteps([{label:'Uploading…', state:'running'}], []);
+  try {
+    const r = await fetch('/api/jobs', { method:'POST', body:fd });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Upload failed');
+    poll(j.id);
+  } catch (e) { banner(e.message); show('idle'); $('go').disabled = false; }
+};
+
+function renderSteps(steps, notes) {
+  $('steps').innerHTML = steps.map(s =>
+    `<li class="${s.state}"><span class="dot">${s.state === 'done' ? '✓' : ''}</span>${s.label}</li>`).join('');
+  $('notes').innerHTML = (notes || []).map(n => `<li>• ${n.replace(/</g,'&lt;')}</li>`).join('');
+}
+
+function poll(id) {
+  clearInterval(timer);
+  timer = setInterval(async () => {
+    try {
+      const j = await (await fetch('/api/jobs/' + id)).json();
+      renderSteps(j.steps, j.notes);
+      if (j.status === 'done') { clearInterval(timer); showResult(id, j.result); }
+      if (j.status === 'error') { clearInterval(timer); banner(j.error || 'Something went wrong.'); show('idle'); $('go').disabled = false; }
+    } catch (e) { /* transient, keep polling */ }
+  }, 1500);
+}
+
+function renderCaptions(r) {
+  const vs = (r.caption_variants && r.caption_variants.length) ? r.caption_variants : [{angle:'', caption:r.caption}];
+  const tags = r.hashtags.map(t => '#' + t).join(' ');
+  const build = v => [v.caption, tags].filter(Boolean).join('\n\n');
+  const chips = $('chips'); chips.innerHTML = '';
+  vs.forEach((v, i) => {
+    const b = document.createElement('button'); b.className = 'chip' + (i === 0 ? ' on' : '');
+    b.textContent = v.angle ? v.angle.charAt(0).toUpperCase() + v.angle.slice(1) : 'Caption ' + (i + 1);
+    b.onclick = () => { chips.querySelectorAll('.chip').forEach(c => c.classList.remove('on')); b.classList.add('on'); $('cap').value = build(v); };
+    chips.appendChild(b);
+  });
+  chips.classList.toggle('hidden', vs.length < 2);
+  $('cap').value = build(vs[0]);
+}
+
+function showResult(id, r) {
+  show('result');
+  const v = $('reel'); v.src = `/files/${id}/reel`; v.poster = `/files/${id}/cover`;
+  $('dlZip').href = `/files/${id}/zip`; $('dlZip').setAttribute('download', r.zip_name);
+  $('dlReel').href = `/files/${id}/reel?download=1`;
+  renderCaptions(r);
+  $('postTime').textContent = r.best_post_time || '';
+  renderVoice(r.voiceover);
+  renderMusic(r.music);
+  renderReach(r.reach);
+  $('go').disabled = false;
+}
+function renderVoice(v) {
+  const on = v && v.language !== 'off';
+  $('vobox').classList.toggle('hidden', !on);
+  $('voscript').textContent = !on ? '' : (v.ok ? v.script : 'Voiceover could not be created this time - the reel keeps its original audio. Try again in a minute.');
+}
+function renderMusic(m) {
+  const list = $('musicList'); list.innerHTML = '';
+  const items = (m && m.suggestions) || [];
+  items.forEach(s => {
+    const d = document.createElement('div'); d.className = 'song';
+    const tags = [s.trend, s.language, s.mood].filter(Boolean).map(t => `<span class="tag">${esc(t)}</span>`).join('');
+    d.innerHTML = `<div><b>${esc(s.title)}</b><small>${esc(s.artist)}${s.charts && s.charts.length ? ' · ' + esc(s.charts.join(', ')) : ''}</small>${tags}`
+      + (s.why ? `<small>${esc(s.why)}</small>` : '') + `</div>`;
+    const b = document.createElement('button'); b.className = 'ghost'; b.textContent = 'Copy search';
+    b.onclick = async () => { try { await navigator.clipboard.writeText(s.ig_search); } catch {} b.textContent = 'Copied ✓'; setTimeout(() => b.textContent = 'Copy search', 1500); };
+    d.appendChild(b); list.appendChild(d);
+  });
+  let note = items.length
+    ? (m.matched ? 'Picked from India\'s current music charts to fit your clip\'s mood.' : 'Showing the current chart order (AI matching was unavailable).')
+    : 'The music charts could not be loaded. In Instagram open Reels > Add audio and pick a sound with the trending arrow.';
+  note += ' These are Apple Music / Spotify charts, a proxy for Instagram: confirm the sound in the app (Add audio > search > trending arrow).';
+  if (m && m.stale && items.length) note += ' Chart data is from an earlier refresh.';
+  $('musicNote').textContent = note;
+}
+function renderReach(r) {
+  r = r || {};
+  const lines = [];
+  if (r.hook_text) lines.push('On-screen hook (first 2 seconds): ' + r.hook_text);
+  if (r.pinned_comment) lines.push('Pinned first comment: ' + r.pinned_comment);
+  if (r.search_keywords && r.search_keywords.length) lines.push('Searchable keywords: ' + r.search_keywords.join(', '));
+  $('reachBox').textContent = lines.join('\n') || 'No extra tips this time.';
+  $('checks').innerHTML = (r.checks || []).map(c => `<li class="${c.ok ? '' : 'no'}">${esc(c.text)}</li>`).join('');
+}
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('cap').value); } catch { $('cap').select(); document.execCommand('copy'); }
+  $('copy').textContent = 'Copied ✓'; setTimeout(() => $('copy').textContent = 'Copy caption', 1500);
+};
+$('again').onclick = () => { show('idle'); $('reel').removeAttribute('src'); window.scrollTo({top:0,behavior:'smooth'}); };
+</script>
+</body>
+</html>
